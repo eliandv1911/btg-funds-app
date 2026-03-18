@@ -1,59 +1,218 @@
-# BtgFundsApp
+# BTG Funds - Proyecto Frontend
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 21.2.2.
+Aplicacion web desarrollada en Angular para la gestion de fondos de inversion, que permite suscribirse, cancelar participaciones, consultar historial y gestionar el saldo del usuario.
 
-## Development server
+---
 
-To start a local development server, run:
+## Tecnologias utilizadas
 
-```bash
-ng serve
+- Angular (standalone components)
+- TypeScript
+- Bootstrap 5
+- RxJS
+- Angular Signals (manejo de estado)
+- Reactive Forms
+- Vitest + Angular Testing Library (testing)
+
+---
+
+## Arquitectura
+
+Se implemento una arquitectura por capas siguiendo buenas practicas:
+
+```text
+domain/          -> modelos, constantes, utilidades
+infrastructure/  -> servicios (mock API, localStorage)
+application/     -> facade (logica de negocio)
+presentation/    -> UI (Atomic Design)
 ```
 
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
+### Atomic Design
 
-## Code scaffolding
+La UI esta estructurada en:
 
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
+- **Atoms** -> botones, badges, alerts
+- **Molecules** -> balance-card, transaction-item
+- **Organisms** -> fund-card, subscribe-modal, transaction-list
+- **Pages** -> funds-page, history-page
 
-```bash
-ng generate component component-name
-```
+Esto permite:
 
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
+- reutilizacion
+- escalabilidad
+- mantenimiento sencillo
 
-```bash
-ng generate --help
-```
+---
 
-## Building
+## Funcionalidades
 
-To build the project run:
+### Fondos
 
-```bash
-ng build
-```
+- Visualizacion de fondos disponibles
+- Categorias: FPV / FIC
+- Monto minimo por fondo
 
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
+### Suscripcion
 
-## Running unit tests
+- Seleccion de monto
+- Validacion de monto minimo
+- Seleccion de metodo de notificacion (Email / SMS)
+- Validacion de saldo disponible
 
-To execute unit tests with the [Vitest](https://vitest.dev/) test runner, use the following command:
+### Cancelacion
+
+- Confirmacion previa (modal)
+- Devolucion automatica del saldo
+
+### Historial
+
+- Registro de suscripciones y cancelaciones
+- Fecha, monto, tipo y mensaje
+- Visualizacion clara por tipo de transaccion
+
+### Notificaciones (simuladas)
+
+- Mensajes de confirmacion en UI
+- Diferenciacion por Email / SMS
+
+### Persistencia
+
+- Uso de `localStorage`
+- Mantiene:
+  - saldo
+  - suscripciones
+  - historial
+
+---
+
+## Manejo de estado
+
+Se utilizo un **Facade (`PortfolioFacade`) con Angular Signals** como unica fuente de verdad.
+
+Responsabilidades:
+
+- manejar saldo
+- gestionar suscripciones
+- registrar transacciones
+- validar reglas de negocio
+- persistir estado
+
+Esto evita logica en los componentes y mejora testabilidad.
+
+---
+
+## Testing
+
+La suite de pruebas usa **Vitest** como runner y assertions, junto con **Angular Testing Library** para los componentes y paginas de la interfaz.
+
+### Cobertura actual
+
+Se implementaron pruebas para:
+
+- `app.spec.ts`
+- `application/facades/portfolio.facade.spec.ts`
+- `domain/utils`
+  - `currency.util.spec.ts`
+  - `id.util.spec.ts`
+- `infrastructure/services`
+  - `funds-api.service.spec.ts`
+  - `portfolio-storage.service.spec.ts`
+- `presentation`
+  - atoms
+  - molecules
+  - organisms
+  - templates
+  - pages
+
+### Enfoque de pruebas
+
+- **UI y paginas**: Angular Testing Library (`render`, `screen`, `fireEvent`)
+- **Servicios, facade y utilidades**: pruebas unitarias directas con `TestBed` y `Vitest`
+
+### Ejecutar pruebas
+
+Correr toda la suite:
 
 ```bash
 ng test
 ```
 
-## Running end-to-end tests
-
-For end-to-end (e2e) testing, run:
+Correr todos los tests bajo `src/app`:
 
 ```bash
-ng e2e
+npx ng test --watch=false --include='src/app/**/*.spec.ts'
 ```
 
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
+Correr solo la capa de presentacion:
 
-## Additional Resources
+```bash
+npx ng test --watch=false --include='src/app/presentation/**/*.spec.ts'
+```
 
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+---
+
+## Instalacion y ejecucion
+
+### 1. Clonar el repositorio
+
+```bash
+git clone <repo-url>
+cd btg-funds-app
+```
+
+### 2. Instalar dependencias
+
+```bash
+npm install
+```
+
+### 3. Ejecutar aplicacion
+
+```bash
+ng serve
+```
+
+Abrir en:
+
+```text
+http://localhost:4200
+```
+
+---
+
+## Decisiones tecnicas
+
+### Standalone Components
+
+Se utilizo el enfoque moderno de Angular para reducir complejidad y mejorar modularidad.
+
+### Signals en lugar de NgRx
+
+Para esta prueba se eligio Signals por:
+
+- menor complejidad
+- suficiente para el alcance
+- mejor legibilidad
+
+### Bootstrap
+
+Para acelerar desarrollo UI:
+
+- responsive
+- consistente
+- limpio
+
+### Mock API
+
+Se simulo backend con servicios locales para simplificar la solucion.
+
+### localStorage
+
+Persistencia simple sin necesidad de backend.
+
+---
+
+## Autor
+
+Desarrollado por Elian Diaz  
+Software Developer
