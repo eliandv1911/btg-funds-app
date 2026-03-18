@@ -3,7 +3,9 @@
     <div class="col-12 d-flex justify-content-between align-items-start flex-wrap gap-3">
       <div>
         <h1 class="fw-bold mb-1">Fondos disponibles</h1>
-        <p class="text-muted mb-0">Administra tus suscripciones y consulta tu saldo disponible.</p>
+        <p class="text-muted mb-0">
+          Administra tus suscripciones y consulta tu saldo disponible.
+        </p>
       </div>
 
       <app-button variant="outline-secondary" (clicked)="resetPortfolio()">
@@ -12,26 +14,25 @@
     </div>
 
     <div class="col-12">
-      <app-balance-card [balance]="portfolioFacade.balance()" />
+      <app-balance-card [balance]="(balance$ | async) ?? 0" />
     </div>
 
     <div class="col-12">
-      <app-status-alert [message]="portfolioFacade.error()" type="danger" />
-
-      <app-status-alert [message]="portfolioFacade.successMessage()" type="success" />
+      <app-status-alert [message]="error$ | async" type="danger" />
+      <app-status-alert [message]="successMessage$ | async" type="success" />
     </div>
 
-    <div class="col-12" *ngIf="portfolioFacade.loading()">
+    <div class="col-12" *ngIf="loading$ | async">
       <div class="alert alert-info mb-0">Cargando fondos...</div>
     </div>
 
-    @if (!portfolioFacade.loading()) {
-      @for (fund of portfolioFacade.funds(); track fund.id) {
+    @if (fundsVm$ | async; as fundsVm) {
+      @for (item of fundsVm; track item.fund.id) {
         <div class="col-12 col-md-6 col-xl-4">
           <app-fund-card
-            [fund]="fund"
-            [subscribed]="portfolioFacade.isSubscribed(fund.id)"
-            [subscribedAmount]="portfolioFacade.getSubscriptionAmount(fund.id)"
+            [fund]="item.fund"
+            [subscribed]="item.subscribed"
+            [subscribedAmount]="item.subscribedAmount"
             (subscribe)="openSubscribeModal($event)"
             (cancel)="openCancelConfirmation($event)"
           />
@@ -42,16 +43,16 @@
 </div>
 
 <app-subscribe-modal
-  [isOpen]="isSubscribeModalOpen()"
-  [fund]="selectedFund()"
+  [isOpen]="isSubscribeModalOpen"
+  [fund]="selectedFund"
   (close)="closeSubscribeModal()"
   (confirmed)="confirmSubscription($event)"
 />
 
 <app-confirm-dialog
-  [isOpen]="isCancelDialogOpen()"
+  [isOpen]="isCancelDialogOpen"
   title="Confirmar cancelación"
-  [message]="cancelDialogMessage()"
+  [message]="cancelDialogMessage"
   (close)="closeCancelConfirmation()"
   (confirm)="confirmCancellation()"
 />

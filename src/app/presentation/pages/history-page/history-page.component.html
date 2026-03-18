@@ -2,17 +2,21 @@
   <div class="row g-4">
     <div class="col-12">
       <h1 class="fw-bold mb-1">Historial de transacciones</h1>
-      <p class="text-muted mb-0">Consulta las suscripciones y cancelaciones realizadas.</p>
+      <p class="text-muted mb-0">
+        Consulta las suscripciones y cancelaciones realizadas.
+      </p>
     </div>
 
     <div class="col-12">
-      @if (portfolioFacade.transactions().length > 0) {
-        <app-transaction-list [transactions]="portfolioFacade.transactions()" />
-      } @else {
-        <app-empty-state
-          title="Aún no tienes movimientos"
-          description="Cuando realices una suscripción o cancelación, aparecerá aquí."
-        />
+      @if ((portfolioQuery.transactions$ | async); as transactions) {
+        @if (transactions.length > 0) {
+          <app-transaction-list [transactions]="transactions" />
+        } @else {
+          <app-empty-state
+            title="Aún no tienes movimientos"
+            description="Cuando realices una suscripción o cancelación, aparecerá aquí."
+          />
+        }
       }
     </div>
   </div>

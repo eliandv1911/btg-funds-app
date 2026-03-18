@@ -9,8 +9,7 @@ Aplicacion web desarrollada en Angular para la gestion de fondos de inversion, q
 - Angular (standalone components)
 - TypeScript
 - Bootstrap 5
-- RxJS
-- Angular Signals (manejo de estado)
+- RxJS (Flujos asíncronos y estado)
 - Reactive Forms
 - Vitest + Angular Testing Library (testing)
 
@@ -83,23 +82,15 @@ Esto permite:
   - suscripciones
   - historial
 
----
+##  Manejo de estado
 
-## Manejo de estado
+La aplicación utiliza RxJS para el manejo de estado con una separación de responsabilidades:
 
-Se utilizo un **Facade (`PortfolioFacade`) con Angular Signals** como unica fuente de verdad.
+- **Store** (`BehaviorSubject`) como fuente única de verdad  
+- **Query** para acceso reactivo a los datos (`Observable`)  
+- **Facade** para lógica de negocio y mutaciones  
 
-Responsabilidades:
-
-- manejar saldo
-- gestionar suscripciones
-- registrar transacciones
-- validar reglas de negocio
-- persistir estado
-
-Esto evita logica en los componentes y mejora testabilidad.
-
----
+Este enfoque mantiene los componentes desacoplados, permite una UI reactiva mediante `async` pipe y mejora la escalabilidad y testabilidad.
 
 ## Testing
 
@@ -111,6 +102,8 @@ Se implementaron pruebas para:
 
 - `app.spec.ts`
 - `application/facades/portfolio.facade.spec.ts`
+- `application/queries/portfolio.query.spec.ts`
+- `application/store/portfolio.store.spec.ts`
 - `domain/utils`
   - `currency.util.spec.ts`
   - `id.util.spec.ts`
@@ -156,7 +149,7 @@ npx ng test --watch=false --include='src/app/presentation/**/*.spec.ts'
 ### 1. Clonar el repositorio
 
 ```bash
-git clone <repo-url>
+git clone https://github.com/eliandv1911/btg-funds-app.git
 cd btg-funds-app
 ```
 
@@ -179,40 +172,64 @@ http://localhost:4200
 ```
 
 ---
+##  Decisiones técnicas
 
-## Decisiones tecnicas
+###  Standalone Components
 
-### Standalone Components
+Se utilizó el enfoque moderno de Angular basado en componentes standalone, lo que permite:
 
-Se utilizo el enfoque moderno de Angular para reducir complejidad y mejorar modularidad.
+* reducir la complejidad estructural (sin módulos)
+* mejorar la modularidad
+* facilitar la reutilización de componentes
+* simplificar la configuración del proyecto
 
-### Signals en lugar de NgRx
+---
 
-Para esta prueba se eligio Signals por:
+### Manejo de estado con RxJS
 
-- menor complejidad
-- suficiente para el alcance
-- mejor legibilidad
+Se implementó un manejo de estado reactivo utilizando **RxJS**, con una separación clara de responsabilidades:
+
+* **Store (BehaviorSubject)** como fuente única de verdad
+* **Query** para acceso reactivo a los datos mediante `Observable`
+* **Facade** para encapsular la lógica de negocio y las mutaciones
+
+---
 
 ### Bootstrap
 
-Para acelerar desarrollo UI:
+Se utilizó Bootstrap para acelerar el desarrollo de la interfaz:
 
-- responsive
-- consistente
-- limpio
+* diseño responsive
+* consistencia visual
+* rápida implementación de layouts y componentes
+* enfoque limpio y funcional
 
-### Mock API
+---
 
-Se simulo backend con servicios locales para simplificar la solucion.
+###  Mock API
 
-### localStorage
+Se simuló un backend mediante servicios locales utilizando RxJS (`of`, `delay`) para:
 
-Persistencia simple sin necesidad de backend.
+* desacoplar la UI de dependencias externas
+* facilitar pruebas y desarrollo
+* simular comportamiento asíncrono real
+
+---
+
+###  Persistencia con localStorage
+
+Se implementó persistencia utilizando `localStorage`:
+
+* mantiene el estado del usuario (saldo, suscripciones, historial)
+* no requiere backend
+* permite continuidad entre recargas
+
+La persistencia se maneja de forma centralizada desde la capa de aplicación.
+
 
 ---
 
 ## Autor
 
-Desarrollado por Elian Diaz  
+Desarrollado por Elián Díaz  
 Software Developer

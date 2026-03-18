@@ -1,7 +1,9 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
+import { combineLatest, map, take } from 'rxjs';
 
 import { PortfolioFacade } from '../../../application/facades/portfolio.facade';
+import { PortfolioQuery } from '../../../application/queries/portfolio.query';
 import { Fund } from '../../../domain/models/fund.model';
 import { formatCop } from '../../../domain/utils/currency.util';
 
@@ -11,6 +13,12 @@ import { FundCardComponent } from '../../components/organisms/fund-card/fund-car
 import { SubscribeModalComponent } from '../../components/organisms/subscribe-modal/subscribe-modal.component';
 import { ButtonComponent } from '../../components/atoms/button/button.component';
 import { ConfirmDialogComponent } from '../../components/organisms/confirm-dialog/confirm-dialog.component';
+
+interface FundCardViewModel {
+  fund: Fund;
+  subscribed: boolean;
+  subscribedAmount: number;
+}
 
 @Component({
   selector: 'app-funds-page',
@@ -24,16 +32,42 @@ import { ConfirmDialogComponent } from '../../components/organisms/confirm-dialo
     ButtonComponent,
     ConfirmDialogComponent,
   ],
-  templateUrl: 'funds-page.component.html',
+  templateUrl: './funds-page.component.html',
 })
 export class FundsPageComponent implements OnInit {
   readonly portfolioFacade = inject(PortfolioFacade);
+  readonly portfolioQuery = inject(PortfolioQuery);
 
-  readonly isSubscribeModalOpen = signal(false);
-  readonly selectedFund = signal<Fund | null>(null);
+  readonly balance$ = this.portfolioQuery.balance$;
+  readonly error$ = this.portfolioQuery.error$;
+  readonly successMessage$ = this.portfolioQuery.successMessage$;
+  readonly loading$ = this.portfolioQuery.loading$;
 
-  readonly isCancelDialogOpen = signal(false);
-  readonly fundIdPendingCancellation = signal<number | null>(null);
+  readonly fundsVm$ = combineLatest([
+    this.portfolioQuery.funds$,
+    this.portfolioQuery.subscriptions$,
+  ]).pipe(
+    map(([funds, subscriptions]) =>
+      funds.map((fund): FundCardViewModel => {
+        const subscription = subscriptions.find(
+          (item) => item.fundId === fund.id,
+        );
+
+        return {
+          fund,
+          subscribed: !!subscription,
+          subscribedAmount: subscription?.amount ?? 0,
+        };
+      }),
+    ),
+  );
+
+  isSubscribeModalOpen = false;
+  selectedFund: Fund | null = null;
+
+  isCancelDialogOpen = false;
+  fundIdPendingCancellation: number | null = null;
+  cancelDialogMessage = '';
 
   ngOnInit(): void {
     this.portfolioFacade.loadFunds();
@@ -41,13 +75,13 @@ export class FundsPageComponent implements OnInit {
 
   openSubscribeModal(fund: Fund): void {
     this.portfolioFacade.clearMessages();
-    this.selectedFund.set(fund);
-    this.isSubscribeModalOpen.set(true);
+    this.selectedFund = fund;
+    this.isSubscribeModalOpen = true;
   }
 
   closeSubscribeModal(): void {
-    this.isSubscribeModalOpen.set(false);
-    this.selectedFund.set(null);
+    this.isSubscribeModalOpen = false;
+    this.selectedFund = null;
   }
 
   confirmSubscription(event: {
@@ -60,57 +94,57 @@ export class FundsPageComponent implements OnInit {
       event.notificationMethod,
       event.amount,
     );
-
-    if (success) {
-      this.closeSubscribeModal();
-    }
+    this.closeSubscribeModal();
   }
 
   openCancelConfirmation(fundId: number): void {
     this.portfolioFacade.clearMessages();
-    this.fundIdPendingCancellation.set(fundId);
-    this.isCancelDialogOpen.set(true);
+    this.fundIdPendingCancellation = fundId;
+    this.isCancelDialogOpen = true;
+    this.buildCancelDialogMessage(fundId);
   }
 
   closeCancelConfirmation(): void {
-    this.isCancelDialogOpen.set(false);
-    this.fundIdPendingCancellation.set(null);
+    this.isCancelDialogOpen = false;
+    this.fundIdPendingCancellation = null;
+    this.cancelDialogMessage = '';
   }
 
   confirmCancellation(): void {
-    const fundId = this.fundIdPendingCancellation();
-
-    if (fundId === null) {
+    if (this.fundIdPendingCancellation === null) {
       return;
     }
 
-    const success = this.portfolioFacade.cancelSubscription(fundId);
+    const success = this.portfolioFacade.cancelSubscription(
+      this.fundIdPendingCancellation,
+    );
 
     if (success) {
       this.closeCancelConfirmation();
     }
   }
 
-  cancelDialogMessage(): string {
-    const fundId = this.fundIdPendingCancellation();
-
-    if (fundId === null) {
-      return '';
-    }
-
-    const fund = this.portfolioFacade.funds().find((item) => item.id === fundId);
-    const amount = this.portfolioFacade.getSubscriptionAmount(fundId);
-
-    if (!fund) {
-      return '¿Deseas cancelar esta suscripción?';
-    }
-
-    return `Vas a cancelar tu suscripción al fondo ${fund.name} por ${formatCop(amount)}. Esta acción devolverá el saldo a tu portafolio.`;
-  }
-
   resetPortfolio(): void {
     this.portfolioFacade.resetPortfolio();
     this.closeSubscribeModal();
     this.closeCancelConfirmation();
+  }
+
+  private buildCancelDialogMessage(fundId: number): void {
+    combineLatest([
+      this.portfolioQuery.getFundById$(fundId),
+      this.portfolioQuery.getSubscriptionAmount$(fundId),
+    ])
+      .pipe(take(1))
+      .subscribe(([fund, amount]) => {
+        if (!fund) {
+          this.cancelDialogMessage = '¿Deseas cancelar esta suscripción?';
+          return;
+        }
+
+        this.cancelDialogMessage =
+          `Vas a cancelar tu suscripción al fondo ${fund.name} por ${formatCop(amount)}. ` +
+          'Esta acción devolverá el saldo a tu portafolio.';
+      });
   }
 }
