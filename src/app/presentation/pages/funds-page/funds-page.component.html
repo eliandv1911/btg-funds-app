@@ -1,4 +1,38 @@
 <div class="container py-4">
-  <h1 class="mb-3">Fondos</h1>
-  <p class="text-muted mb-0">Aquí iremos mostrando los fondos disponibles.</p>
+  <div class="row g-4">
+    <div class="col-12">
+      <h1 class="fw-bold mb-1">Fondos disponibles</h1>
+      <p class="text-muted mb-0">Administra tus suscripciones y consulta tu saldo disponible.</p>
+    </div>
+
+    <div class="col-12">
+      <app-balance-card [balance]="portfolioFacade.balance()" />
+    </div>
+
+    <div class="col-12">
+      <app-status-alert [message]="portfolioFacade.error()" type="danger" />
+
+      <app-status-alert [message]="portfolioFacade.successMessage()" type="success" />
+    </div>
+
+    @if (portfolioFacade.loading()) {
+      <div class="col-12">
+        <div class="alert alert-info mb-0">Cargando fondos...</div>
+      </div>
+    }
+
+    @if (!portfolioFacade.loading()) {
+      @for (fund of portfolioFacade.funds(); track fund.id) {
+        <div class="col-12 col-md-6 col-xl-4">
+          <app-fund-card
+            [fund]="fund"
+            [subscribed]="portfolioFacade.isSubscribed(fund.id)"
+            [subscribedAmount]="portfolioFacade.getSubscriptionAmount(fund.id)"
+            (subscribe)="subscribeToFund($event)"
+            (cancel)="cancelSubscription($event)"
+          />
+        </div>
+      }
+    }
+  </div>
 </div>
