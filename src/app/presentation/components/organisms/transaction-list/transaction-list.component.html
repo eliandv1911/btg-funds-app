@@ -1,0 +1,5 @@
+<div class="d-flex flex-column gap-3">
+  @for (transaction of transactions; track transaction.id) {
+    <app-transaction-item [transaction]="transaction" />
+  }
+</div>
