@@ -1,19 +1,23 @@
-import { Injectable, computed, inject, signal } from '@angular/core';
+import { Injectable, computed, effect, inject, signal } from '@angular/core';
 import { finalize } from 'rxjs/operators';
 
 import { FundsApiService } from '../../infrastructure/services/funds-api.service';
+import { PortfolioStorageService } from '../../infrastructure/services/portfolio-storage.service';
+
 import { INITIAL_BALANCE } from '../../domain/constants/initial-data';
 import { Fund } from '../../domain/models/fund.model';
 import { NotificationMethod } from '../../domain/models/notification.model';
 import { PortfolioState, SubscriptionPosition } from '../../domain/models/portfolio-state.model';
 import { Transaction } from '../../domain/models/transaction.model';
 import { generateId } from '../../domain/utils/id.util';
+import { formatCop } from '../../domain/utils/currency.util';
 
 @Injectable({
   providedIn: 'root',
 })
 export class PortfolioFacade {
   private readonly fundsApi = inject(FundsApiService);
+  private readonly storage = inject(PortfolioStorageService);
 
   private readonly state = signal<PortfolioState>({
     balance: INITIAL_BALANCE,
@@ -33,7 +37,24 @@ export class PortfolioFacade {
   readonly error = computed(() => this.state().error);
   readonly successMessage = computed(() => this.state().successMessage);
 
+  constructor() {
+    this.restoreState();
+
+    effect(() => {
+      const currentState = this.state();
+
+      this.storage.save({
+        ...currentState,
+        loading: false,
+      });
+    });
+  }
+
   loadFunds(): void {
+    if (this.state().funds.length > 0) {
+      return;
+    }
+
     this.patchState({
       loading: true,
       error: null,
@@ -66,7 +87,7 @@ export class PortfolioFacade {
 
     if (investmentAmount < fund.minAmount) {
       this.patchState({
-        error: `El monto mínimo para ${fund.name} es ${fund.minAmount}.`,
+        error: `El monto mínimo para ${fund.name} es ${formatCop(fund.minAmount)}.`,
       });
       return false;
     }
@@ -169,6 +190,40 @@ export class PortfolioFacade {
 
   clearMessages(): void {
     this.patchState({
+      error: null,
+      successMessage: null,
+    });
+  }
+
+  resetPortfolio(): void {
+    this.storage.clear();
+
+    this.patchState({
+      balance: INITIAL_BALANCE,
+      funds: [],
+      subscriptions: [],
+      transactions: [],
+      loading: false,
+      error: null,
+      successMessage: null,
+    });
+
+    this.loadFunds();
+  }
+
+  private restoreState(): void {
+    const persistedState = this.storage.load();
+
+    if (!persistedState) {
+      return;
+    }
+
+    this.state.set({
+      balance: persistedState.balance ?? INITIAL_BALANCE,
+      funds: persistedState.funds ?? [],
+      subscriptions: persistedState.subscriptions ?? [],
+      transactions: persistedState.transactions ?? [],
+      loading: false,
       error: null,
       successMessage: null,
     });

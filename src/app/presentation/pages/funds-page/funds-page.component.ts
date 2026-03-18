@@ -8,6 +8,7 @@ import { StatusAlertComponent } from '../../components/atoms/status-alert/status
 import { FundCardComponent } from '../../components/organisms/fund-card/fund-card.component';
 import { SubscribeModalComponent } from '../../components/organisms/subscribe-modal/subscribe-modal.component';
 import { Fund } from '../../../domain/models/fund.model';
+import { ButtonComponent } from '../../components/atoms/button/button.component';
 
 @Component({
   selector: 'app-funds-page',
@@ -18,6 +19,7 @@ import { Fund } from '../../../domain/models/fund.model';
     StatusAlertComponent,
     FundCardComponent,
     SubscribeModalComponent,
+    ButtonComponent,
   ],
   templateUrl: './funds-page.component.html',
 })
@@ -60,5 +62,9 @@ export class FundsPageComponent implements OnInit {
 
   cancelSubscription(fundId: number): void {
     this.portfolioFacade.cancelSubscription(fundId);
+  }
+
+  resetPortfolio(): void {
+    this.portfolioFacade.resetPortfolio();
   }
 }

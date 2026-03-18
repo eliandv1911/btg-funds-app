@@ -1,8 +1,14 @@
 <div class="container py-4">
   <div class="row g-4">
-    <div class="col-12">
-      <h1 class="fw-bold mb-1">Fondos disponibles</h1>
-      <p class="text-muted mb-0">Administra tus suscripciones y consulta tu saldo disponible.</p>
+    <div class="col-12 d-flex justify-content-between align-items-start flex-wrap gap-3">
+      <div>
+        <h1 class="fw-bold mb-1">Fondos disponibles</h1>
+        <p class="text-muted mb-0">Administra tus suscripciones y consulta tu saldo disponible.</p>
+      </div>
+
+      <app-button variant="outline-secondary" (clicked)="resetPortfolio()">
+        Reiniciar portafolio
+      </app-button>
     </div>
 
     <div class="col-12">
@@ -15,9 +21,11 @@
       <app-status-alert [message]="portfolioFacade.successMessage()" type="success" />
     </div>
 
-    <div class="col-12" *ngIf="portfolioFacade.loading()">
-      <div class="alert alert-info mb-0">Cargando fondos...</div>
-    </div>
+    @if (portfolioFacade.loading()) {
+      <div class="col-12">
+        <div class="alert alert-info mb-0">Cargando fondos...</div>
+      </div>
+    }
 
     @if (!portfolioFacade.loading()) {
       @for (fund of portfolioFacade.funds(); track fund.id) {
