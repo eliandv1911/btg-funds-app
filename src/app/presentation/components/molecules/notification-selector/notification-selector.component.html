@@ -1,0 +1,33 @@
+<div [formGroup]="formGroup">
+  <label class="form-label fw-semibold">Método de notificación</label>
+
+  <div class="d-flex gap-4">
+    <div class="form-check">
+      <input
+        class="form-check-input"
+        type="radio"
+        id="notification-email"
+        formControlName="notificationMethod"
+        value="EMAIL"
+      />
+      <label class="form-check-label" for="notification-email"> Email </label>
+    </div>
+
+    <div class="form-check">
+      <input
+        class="form-check-input"
+        type="radio"
+        id="notification-sms"
+        formControlName="notificationMethod"
+        value="SMS"
+      />
+      <label class="form-check-label" for="notification-sms"> SMS </label>
+    </div>
+  </div>
+
+  @if (
+    formGroup.get('notificationMethod')?.touched && formGroup.get('notificationMethod')?.invalid
+  ) {
+    <div class="text-danger small mt-1">Debe seleccionar un método de notificación.</div>
+  }
+</div>

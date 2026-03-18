@@ -1,0 +1,39 @@
+@if (fund) {
+  <form [formGroup]="form" (ngSubmit)="submit()" class="d-flex flex-column gap-3">
+    <div>
+      <h5 class="mb-1">{{ fund.name }}</h5>
+      <p class="text-muted mb-0">Monto mínimo: {{ formatCurrency(fund.minAmount) }}</p>
+    </div>
+
+    <div>
+      <label for="amount" class="form-label fw-semibold">Monto a invertir</label>
+      <input
+        id="amount"
+        type="number"
+        class="form-control"
+        formControlName="amount"
+        placeholder="Ingrese el monto"
+      />
+
+      @if (form.controls.amount.touched && form.controls.amount.errors?.['required']) {
+        <div class="text-danger small mt-1">El monto es obligatorio.</div>
+      }
+
+      @if (form.controls.amount.touched && form.controls.amount.errors?.['min']) {
+        <div class="text-danger small mt-1">
+          El monto debe ser mayor o igual a {{ formatCurrency(fund.minAmount) }}.
+        </div>
+      }
+    </div>
+
+    <app-notification-selector [formGroup]="form" />
+
+    <div class="d-flex justify-content-end gap-2 pt-2">
+      <app-button variant="outline-secondary" type="button" (clicked)="close.emit()">
+        Cancelar
+      </app-button>
+
+      <app-button variant="primary" type="submit"> Confirmar suscripción </app-button>
+    </div>
+  </form>
+}
