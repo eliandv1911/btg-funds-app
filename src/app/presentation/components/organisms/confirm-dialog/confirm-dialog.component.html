@@ -1,0 +1,22 @@
+@if (isOpen) {
+  <div class="modal-backdrop-custom" (click)="close.emit()">
+    <div class="modal-card" (click)="$event.stopPropagation()">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h4 class="mb-0">{{ title }}</h4>
+        <button type="button" class="btn-close" aria-label="Close" (click)="close.emit()"></button>
+      </div>
+
+      <p class="text-muted mb-4">{{ message }}</p>
+
+      <div class="d-flex justify-content-end gap-2">
+        <app-button variant="outline-secondary" type="button" (clicked)="close.emit()">
+          Volver
+        </app-button>
+
+        <app-button variant="danger" type="button" (clicked)="confirm.emit()">
+          Confirmar cancelación
+        </app-button>
+      </div>
+    </div>
+  </div>
+}

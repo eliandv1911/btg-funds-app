@@ -21,11 +21,9 @@
       <app-status-alert [message]="portfolioFacade.successMessage()" type="success" />
     </div>
 
-    @if (portfolioFacade.loading()) {
-      <div class="col-12">
-        <div class="alert alert-info mb-0">Cargando fondos...</div>
-      </div>
-    }
+    <div class="col-12" *ngIf="portfolioFacade.loading()">
+      <div class="alert alert-info mb-0">Cargando fondos...</div>
+    </div>
 
     @if (!portfolioFacade.loading()) {
       @for (fund of portfolioFacade.funds(); track fund.id) {
@@ -35,7 +33,7 @@
             [subscribed]="portfolioFacade.isSubscribed(fund.id)"
             [subscribedAmount]="portfolioFacade.getSubscriptionAmount(fund.id)"
             (subscribe)="openSubscribeModal($event)"
-            (cancel)="cancelSubscription($event)"
+            (cancel)="openCancelConfirmation($event)"
           />
         </div>
       }
@@ -48,4 +46,12 @@
   [fund]="selectedFund()"
   (close)="closeSubscribeModal()"
   (confirmed)="confirmSubscription($event)"
+/>
+
+<app-confirm-dialog
+  [isOpen]="isCancelDialogOpen()"
+  title="Confirmar cancelación"
+  [message]="cancelDialogMessage()"
+  (close)="closeCancelConfirmation()"
+  (confirm)="confirmCancellation()"
 />
