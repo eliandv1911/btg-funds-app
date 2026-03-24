@@ -3,9 +3,7 @@
     <div class="col-12 d-flex justify-content-between align-items-start flex-wrap gap-3">
       <div>
         <h1 class="fw-bold mb-1">Fondos disponibles</h1>
-        <p class="text-muted mb-0">
-          Administra tus suscripciones y consulta tu saldo disponible.
-        </p>
+        <p class="text-muted mb-0">Administra tus suscripciones y consulta tu saldo disponible.</p>
       </div>
 
       <app-button variant="outline-secondary" (clicked)="resetPortfolio()">
@@ -22,9 +20,9 @@
       <app-status-alert [message]="successMessage$ | async" type="success" />
     </div>
 
-    <div class="col-12" *ngIf="loading$ | async">
-      <div class="alert alert-info mb-0">Cargando fondos...</div>
-    </div>
+    @if (loading$ | async) {
+      <app-status-alert [message]="'Cargando fondos...'" type="info" />
+    }
 
     @if (fundsVm$ | async; as fundsVm) {
       @for (item of fundsVm; track item.fund.id) {

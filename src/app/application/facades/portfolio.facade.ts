@@ -1,4 +1,5 @@
-import { Injectable, inject } from '@angular/core';
+import { DestroyRef, Injectable, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { take } from 'rxjs/operators';
 
 import { FundsApiService } from '../../infrastructure/services/funds-api.service';
@@ -16,7 +17,6 @@ import { generateId } from '../../domain/utils/id.util';
 import { formatCop } from '../../domain/utils/currency.util';
 import { PortfolioStore } from '../store/portfolio.store';
 
-
 @Injectable({
   providedIn: 'root',
 })
@@ -24,6 +24,7 @@ export class PortfolioFacade {
   private readonly fundsApi = inject(FundsApiService);
   private readonly storage = inject(PortfolioStorageService);
   private readonly store = inject(PortfolioStore);
+  private readonly destroyRef = inject(DestroyRef);
 
   constructor() {
     this.restoreState();
@@ -86,22 +87,22 @@ export class PortfolioFacade {
 
     const updatedSubscriptions: SubscriptionPosition[] = existingSubscription
       ? current.subscriptions.map((subscription) =>
-        subscription.fundId === fund.id
-          ? {
-            ...subscription,
-            amount: subscription.amount + investmentAmount,
-          }
-          : subscription,
-      )
+          subscription.fundId === fund.id
+            ? {
+                ...subscription,
+                amount: subscription.amount + investmentAmount,
+              }
+            : subscription,
+        )
       : [
-        ...current.subscriptions,
-        {
-          fundId: fund.id,
-          fundName: fund.name,
-          amount: investmentAmount,
-          subscribedAt: new Date().toISOString(),
-        },
-      ];
+          ...current.subscriptions,
+          {
+            fundId: fund.id,
+            fundName: fund.name,
+            amount: investmentAmount,
+            subscribedAt: new Date().toISOString(),
+          },
+        ];
 
     const transaction: Transaction = {
       id: generateId(),
@@ -111,8 +112,9 @@ export class PortfolioFacade {
       type: 'SUBSCRIPTION',
       createdAt: new Date().toISOString(),
       notificationMethod,
-      message: `Suscripción realizada. Notificación enviada por ${notificationMethod === 'EMAIL' ? 'email' : 'SMS'
-        }.`,
+      message: `Suscripción realizada. Notificación enviada por ${
+        notificationMethod === 'EMAIL' ? 'email' : 'SMS'
+      }.`,
     };
 
     this.store.patchState({
@@ -196,13 +198,15 @@ export class PortfolioFacade {
   }
 
   private persistState(): void {
-    this.store.state$.subscribe((state: PortfolioState) => {
-      this.storage.save({
-        ...state,
-        loading: false,
-        error: null,
-        successMessage: null,
+    this.store.state$
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((state: PortfolioState) => {
+        this.storage.save({
+          ...state,
+          loading: false,
+          error: null,
+          successMessage: null,
+        });
       });
-    });
   }
 }

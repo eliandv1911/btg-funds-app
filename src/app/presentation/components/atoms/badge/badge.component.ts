@@ -9,7 +9,7 @@ import { NgClass } from '@angular/common';
 })
 export class BadgeComponent {
   @Input() text = '';
-  @Input() theme: 'primary' | 'success' | 'secondary' | 'warning' = 'primary';
+  @Input() theme: 'primary' | 'success' | 'secondary' | 'warning'| 'danger' = 'primary';
 
   get badgeClass(): string {
     return `text-bg-${this.theme}`;
